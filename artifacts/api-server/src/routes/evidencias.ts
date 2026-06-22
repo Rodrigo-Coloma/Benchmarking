@@ -42,6 +42,7 @@ evidenciasRouter.get(
         decision_final: req.query.decision_final as string | undefined,
         fuente_tipo: req.query.fuente_tipo as string | undefined,
         comparabilidad: req.query.comparabilidad as string | undefined,
+        tipo_compania: req.query.tipo_compania as string | undefined,
         search: req.query.search as string | undefined,
       };
       const rows = await svc.list(req.params.projectId, filters);
@@ -60,6 +61,31 @@ evidenciasRouter.post(
       const body = evidenciaBaseSchema.parse(req.body);
       const row = await svc.create(req.params.projectId, body);
       res.status(201).json(row);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// /stats y /options se registran ANTES de /:evId (Express 5 exige el orden).
+evidenciasRouter.get(
+  "/stats",
+  requireProjectMembership(),
+  async (req, res, next) => {
+    try {
+      res.json(await svc.stats(req.params.projectId));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+evidenciasRouter.get(
+  "/options",
+  requireProjectMembership(),
+  async (req, res, next) => {
+    try {
+      res.json(await svc.options(req.params.projectId));
     } catch (err) {
       next(err);
     }

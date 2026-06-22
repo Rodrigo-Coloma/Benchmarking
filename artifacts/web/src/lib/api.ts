@@ -257,6 +257,8 @@ export interface Evidencia {
   fuente_tipo: string;
   fuente_titulo: string | null;
   url_validada: string | null;
+  ubicacion_fuente: string | null;
+  texto_evidencia: string | null;
   valor_reportado: number | null;
   unidad: string | null;
   comparabilidad: string | null;
@@ -301,19 +303,162 @@ export interface EvidenciaImportRun {
   committed_at: string | null;
 }
 
-export const listEvidencias = (
-  projectId: string,
-  filters?: {
-    kpi_id?: string;
-    empresa_comparable?: string;
-    decision_final?: string;
-    search?: string;
-  },
-) =>
+export interface EvidenciaFilters {
+  kpi_id?: string;
+  empresa_comparable?: string;
+  decision_final?: string;
+  fuente_tipo?: string;
+  comparabilidad?: string;
+  tipo_compania?: string;
+  search?: string;
+}
+
+export const listEvidencias = (projectId: string, filters?: EvidenciaFilters) =>
   customFetch<Evidencia[]>({
     url: `/projects/${projectId}/evidencias`,
-    params: filters,
+    params: filters as Record<string, string | undefined> | undefined,
   });
+
+export interface EvidenciasStats {
+  total: number;
+  empresas_count: number;
+  by_decision: { decision_final: string | null; count: number }[];
+  by_comparabilidad: { comparabilidad: string | null; count: number }[];
+  by_codigo_indicador: { codigo_indicador: string | null; count: number }[];
+}
+
+export const getEvidenciasStats = (projectId: string) =>
+  customFetch<EvidenciasStats>({ url: `/projects/${projectId}/evidencias/stats` });
+
+export interface EvidenciasOptions {
+  fuente_nivel: string[];
+  fuente_tipo: string[];
+  comparabilidad: string[];
+  decision_final: string[];
+  empresa_comparable: string[];
+  tipo_compania: string[];
+}
+
+export const getEvidenciasOptions = (projectId: string) =>
+  customFetch<EvidenciasOptions>({
+    url: `/projects/${projectId}/evidencias/options`,
+  });
+
+export type EvidenciaInput = Partial<
+  Omit<Evidencia, "id" | "project_id" | "created_at">
+> & {
+  empresa_comparable: string;
+  fuente_tipo: string;
+};
+
+export const createEvidencia = (projectId: string, data: EvidenciaInput) =>
+  customFetch<Evidencia>({
+    url: `/projects/${projectId}/evidencias`,
+    method: "POST",
+    data,
+  });
+
+export const updateEvidencia = (
+  projectId: string,
+  id: number,
+  data: Partial<EvidenciaInput>,
+) =>
+  customFetch<Evidencia>({
+    url: `/projects/${projectId}/evidencias/${id}`,
+    method: "PATCH",
+    data,
+  });
+
+export const deleteEvidencia = (projectId: string, id: number) =>
+  customFetch<void>({
+    url: `/projects/${projectId}/evidencias/${id}`,
+    method: "DELETE",
+  });
+
+// ---------- Agentes IA (GATHER / VALIDATE) ----------
+
+export interface AgentUsage {
+  input_tokens: number;
+  output_tokens: number;
+  estimated_cost_usd: number;
+}
+
+export interface GatherResult {
+  message: string;
+  inserted: Evidencia[];
+  raw?: string;
+  usage: AgentUsage;
+}
+
+export interface ValidateResult {
+  id: number;
+  valido: boolean;
+  razon: string;
+  decision: string;
+  skipped: boolean;
+  mecanismo?: "RAG" | "WEB_SEARCH";
+  fases?: {
+    rag: { ok: boolean; ingestion_ok?: boolean; chunks?: number; razon_fallo?: string };
+    fetch: null;
+  };
+  valor_corregido?: string;
+  valor_original?: string;
+  unidad_corregida?: string;
+}
+
+export const enqueueGather = (
+  projectId: string,
+  data: { kpi_id: string; extra_instructions?: string },
+) =>
+  customFetch<{ jobId: string; queue: string }>({
+    url: `/projects/${projectId}/agent/gather`,
+    method: "POST",
+    data,
+  });
+
+export const enqueueValidate = (projectId: string, id: number) =>
+  customFetch<{ jobId: string; queue: string }>({
+    url: `/projects/${projectId}/agent/validate`,
+    method: "POST",
+    data: { id },
+  });
+
+export interface JobStatus<T = unknown> {
+  id: string;
+  name: string;
+  state: "created" | "retry" | "active" | "completed" | "cancelled" | "failed";
+  data?: unknown;
+  result?: T | null;
+  started_on?: string | null;
+  completed_on?: string | null;
+}
+
+export const getJob = <T = unknown>(jobId: string) =>
+  customFetch<JobStatus<T>>({ url: `/jobs/${jobId}` });
+
+/**
+ * Encola un job y hace polling hasta que termina. Devuelve el resultado o
+ * lanza si el job falla.
+ */
+export async function pollJob<T>(
+  jobId: string,
+  opts: { intervalMs?: number; timeoutMs?: number } = {},
+): Promise<T> {
+  const interval = opts.intervalMs ?? 2500;
+  const timeout = opts.timeoutMs ?? 320_000;
+  const start = Date.now();
+  for (;;) {
+    const job = await getJob<T>(jobId);
+    if (job.state === "completed") return job.result as T;
+    if (job.state === "failed" || job.state === "cancelled") {
+      throw new Error(`El job terminó en estado ${job.state}`);
+    }
+    if (Date.now() - start > timeout) {
+      throw new Error("Timeout esperando el job");
+    }
+    await new Promise((r) => setTimeout(r, interval));
+  }
+}
 
 export async function uploadEvidenciasXlsx(
   projectId: string,
