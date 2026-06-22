@@ -8,3 +8,4 @@ export * from "./ingestions.js";
 export * from "./evidencias.js";
 export * from "./evidenciaImports.js";
 export * from "./apiKeys.js";
+export * from "./ragChunks.js";
