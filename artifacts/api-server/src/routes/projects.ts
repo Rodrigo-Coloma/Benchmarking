@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { param } from "../utils/reqParams.js";
 import { z } from "zod";
 import { requireAuth } from "../middlewares/requireAuth.js";
 import { requireProjectMembership } from "../middlewares/requireProjectMembership.js";
@@ -56,7 +57,7 @@ projectsRouter.get(
       const userId = req.session.user!.id;
       const project = await projectsService.getProjectForUser(
         userId,
-        req.params.projectId,
+        param(req, "projectId"),
       );
       res.json(project);
     } catch (err) {
@@ -72,7 +73,7 @@ projectsRouter.patch(
     try {
       const body = updateSchema.parse(req.body);
       const project = await projectsService.updateProject(
-        req.params.projectId,
+        param(req, "projectId"),
         body,
       );
       res.json(project);
@@ -88,7 +89,7 @@ projectsRouter.post(
   async (req, res, next) => {
     try {
       const project = await projectsService.archiveProject(
-        req.params.projectId,
+        param(req, "projectId"),
       );
       res.json(project);
     } catch (err) {
@@ -102,7 +103,7 @@ projectsRouter.delete(
   requireProjectMembership(["owner"]),
   async (req, res, next) => {
     try {
-      await projectsService.deleteProject(req.params.projectId);
+      await projectsService.deleteProject(param(req, "projectId"));
       res.status(204).end();
     } catch (err) {
       next(err);

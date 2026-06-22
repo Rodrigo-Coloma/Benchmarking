@@ -15,6 +15,8 @@ import {
 import { evidenciasRouter } from "./evidencias.js";
 import { evidenciaImportsRouter } from "./evidenciaImports.js";
 import { apiKeysRouter } from "./apiKeys.js";
+import { agentRouter } from "./agent.js";
+import { feedRouter } from "./feed.js";
 import { jobsRouter } from "./jobs.js";
 
 export function buildRouter(): Router {
@@ -36,6 +38,8 @@ export function buildRouter(): Router {
   router.use("/projects/:projectId/evidencias", evidenciaImportsRouter);
   router.use("/projects/:projectId/evidencias", evidenciasRouter);
   router.use("/projects/:projectId/api-keys", apiKeysRouter);
+  router.use("/projects/:projectId/agent", agentRouter);
+  router.use("/projects/:projectId/feed", feedRouter);
   router.use("/invitations", publicInvitationsRouter);
   router.use("/jobs", jobsRouter);
 

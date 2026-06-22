@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { param } from "../utils/reqParams.js";
 import multer from "multer";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
@@ -47,7 +48,7 @@ kpiIngestionsRouter.post(
       if (!req.file) throw new ValidationError({ file: ["required"] });
       const db = getDb();
       const project = await db.query.projects.findFirst({
-        where: eq(projects.id, req.params.projectId),
+        where: eq(projects.id, param(req, "projectId")),
       });
       if (!project) {
         throw new NotFoundError(
@@ -57,7 +58,7 @@ kpiIngestionsRouter.post(
       }
 
       const result = await svc.previewIngestion({
-        projectId: req.params.projectId,
+        projectId: param(req, "projectId"),
         userId: req.session.user!.id,
         filename: req.file.originalname,
         fileBuffer: req.file.buffer,
@@ -80,7 +81,7 @@ kpiIngestionsRouter.get(
   requireProjectMembership(),
   async (req, res, next) => {
     try {
-      const rows = await svc.listRuns(req.params.projectId);
+      const rows = await svc.listRuns(param(req, "projectId"));
       res.json(rows);
     } catch (err) {
       next(err);
@@ -93,7 +94,7 @@ kpiIngestionsRouter.get(
   requireProjectMembership(),
   async (req, res, next) => {
     try {
-      const row = await svc.getRun(req.params.projectId, req.params.runId);
+      const row = await svc.getRun(param(req, "projectId"), param(req, "runId"));
       res.json(row);
     } catch (err) {
       next(err);
@@ -108,8 +109,8 @@ kpiIngestionsRouter.post(
     try {
       const body = commitBody.parse(req.body ?? {});
       const result = await svc.commitIngestion({
-        projectId: req.params.projectId,
-        runId: req.params.runId,
+        projectId: param(req, "projectId"),
+        runId: param(req, "runId"),
         userId: req.session.user!.id,
         overrideSchema: body.override_schema,
         acceptedChanges: body.accepted_changes,
@@ -126,7 +127,7 @@ kpiIngestionsRouter.delete(
   requireProjectMembership(["owner", "editor"]),
   async (req, res, next) => {
     try {
-      await svc.discardIngestion(req.params.projectId, req.params.runId);
+      await svc.discardIngestion(param(req, "projectId"), param(req, "runId"));
       res.status(204).end();
     } catch (err) {
       next(err);
@@ -146,7 +147,7 @@ kpiSchemaTemplatesRouter.get(
   requireProjectMembership(),
   async (req, res, next) => {
     try {
-      const rows = await svc.listTemplates(req.params.projectId);
+      const rows = await svc.listTemplates(param(req, "projectId"));
       res.json(rows);
     } catch (err) {
       next(err);

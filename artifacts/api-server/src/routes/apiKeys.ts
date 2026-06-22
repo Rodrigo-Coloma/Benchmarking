@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { param } from "../utils/reqParams.js";
 import { z } from "zod";
 import { requireAuth } from "../middlewares/requireAuth.js";
 import { requireProjectMembership } from "../middlewares/requireProjectMembership.js";
@@ -18,7 +19,7 @@ apiKeysRouter.get(
   requireProjectMembership(["owner"]),
   async (req, res, next) => {
     try {
-      const rows = await svc.list(req.params.projectId);
+      const rows = await svc.list(param(req, "projectId"));
       res.json(rows);
     } catch (err) {
       next(err);
@@ -33,7 +34,7 @@ apiKeysRouter.post(
     try {
       const body = createSchema.parse(req.body);
       const row = await svc.create(
-        req.params.projectId,
+        param(req, "projectId"),
         req.session.user!.id,
         body,
       );
@@ -49,7 +50,7 @@ apiKeysRouter.delete(
   requireProjectMembership(["owner"]),
   async (req, res, next) => {
     try {
-      await svc.revoke(req.params.projectId, req.params.keyId);
+      await svc.revoke(param(req, "projectId"), param(req, "keyId"));
       res.status(204).end();
     } catch (err) {
       next(err);

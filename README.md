@@ -187,8 +187,39 @@ Decisiones clave:
 - `GET    /api/projects/:id/kpis` · `POST /api/projects/:id/kpis`
 - `GET    /api/projects/:id/kpis/:kpiId` · `PATCH/DELETE /api/projects/:id/kpis/:kpiId`
 - `GET/POST/PATCH/DELETE /api/projects/:id/evidencias[…]`
+- `GET    /api/projects/:id/evidencias/stats` · `GET .../evidencias/options`
 - `GET/POST/DELETE /api/projects/:id/api-keys[…]`
-- `GET    /api/jobs/:jobId` (scaffolding — se rellena en PR3)
+- `GET    /api/jobs/:jobId` (estado/resultado de jobs gather/validate)
+
+## Agentes IA y feed (PR5)
+
+Réplica multi-proyecto de la app original LUNION EFQM (agentes + análisis):
+
+```
+POST /api/projects/:id/agent/gather    { kpi_id, extra_instructions? }  → { jobId }
+POST /api/projects/:id/agent/validate  { id }                           → { jobId }
+GET  /api/projects/:id/feed/evidencias   (API key: ?apikey= o Bearer)   → Evidencia[]
+```
+
+- **GATHER** ("Buscar con IA"): bucle de búsqueda web (Anthropic) que inserta
+  evidencias `NUEVA`. Optimizado en tokens: bloque compacto de existentes,
+  dedupe `(empresa,año)` en servidor, detector de saturación, presupuesto de
+  tiempo/intentos y contabilidad de coste.
+- **VALIDATE** ("Prevalidar"): RAG-first Node-native (fetch → chunk → embed
+  OpenAI → coseno sobre `rag_chunks`) con fallback a búsqueda web; autocorrige
+  el valor (sólo número puro) y recalcula la unidad estandarizada.
+- Ambos corren como **jobs de pg-boss** (rol `worker`); el frontend hace polling
+  de `/api/jobs/:id`. Los prompts se construyen por proyecto desde
+  `framework` / `framework_context` (EFQM es el default byte-fiel).
+- **Feed** estilo Power BI protegido por `api_keys` del proyecto (scope
+  `read:evidencias` o `*`).
+- **Motor de estandarización de unidades**: `computeStdValue` toma como destino
+  el `standard_unit` del KPI; conserva la unidad aunque el valor no sea
+  convertible.
+- **Frontend de análisis**: tarjetas de stats, barra de filtros completa,
+  columnas ordenables, badges, acciones inline (OK/DESCARTAR/editar/eliminar),
+  modal de alta/edición y los dos modales de agente (con pool de concurrencia y
+  panel de coste).
 
 ## Roadmap
 
@@ -201,9 +232,16 @@ Decisiones clave:
 - ✅ **PR4** — Docker Compose + Nginx vhost + Cloudflare + subpath
   `/evidencias` (V3 §4): Dockerfiles multi-stage, scripts de deploy/backup,
   systemd timer, GitHub Actions con SSH deploy. Ver [`deploy/README.md`](./deploy/README.md).
-- ⏳ **PR5** — Frontend completo de ingesta (preview con tabs, drag&drop,
-  revisión de mapping IA), workers reales para gather/validate cuando
-  el servicio RAG Python se integre, tests E2E con pglite.
+- ✅ **PR5** — Agentes GATHER/VALIDATE como jobs pg-boss, RAG Node-native
+  (sin servicio Python), motor de estandarización de unidades, feed de lectura
+  por API key, y frontend de análisis completo (stats, filtros, orden, badges,
+  acciones inline, modal CRUD y modales de agente). El contexto de prompts es
+  por proyecto (`framework_context`), con EFQM como default byte-fiel.
+  - Nota: se optó por RAG en Node (no se reintrodujo el microservicio Python
+    `rag_service.py`); para volver al RAG persistente con embeddings externos,
+    `OPENAI_API_KEY` activa la ingesta — sin ella, VALIDATE usa sólo búsqueda web.
+- ⏳ **Siguiente** — tests E2E con pglite, drag&drop en la ingesta, y panel de
+  progreso estimado más fino en los modales de agente.
 
 Para los detalles funcionales/contractuales consulta los tres `REBUILD_PROMPT_*.md`
 en la raíz; son la fuente de verdad del rediseño.

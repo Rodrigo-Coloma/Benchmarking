@@ -184,6 +184,23 @@ CREATE TABLE IF NOT EXISTS api_keys (
 );
 CREATE INDEX IF NOT EXISTS api_keys_project_idx ON api_keys(project_id);
 
+CREATE TABLE IF NOT EXISTS rag_chunks (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id    uuid NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  ingest_key    text NOT NULL,
+  url           text NOT NULL,
+  empresa       text,
+  kpi           text,
+  ano           text,
+  chunk_index   integer NOT NULL,
+  text          text NOT NULL,
+  embedding     jsonb NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rag_chunks_project_idx ON rag_chunks(project_id);
+CREATE INDEX IF NOT EXISTS rag_chunks_key_idx ON rag_chunks(project_id, ingest_key);
+CREATE INDEX IF NOT EXISTS rag_chunks_kpi_idx ON rag_chunks(project_id, kpi);
+
 -- Migraciones idempotentes para columnas añadidas tras el primer deploy.
 ALTER TABLE evidencias ADD COLUMN IF NOT EXISTS codigo_indicador text;
 ALTER TABLE evidencias ADD COLUMN IF NOT EXISTS pilar_ilunion    text;

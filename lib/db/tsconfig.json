@@ -1,11 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "./dist",
-    "rootDir": "./src",
-    "composite": true,
-    "noEmit": false,
-    "emitDeclarationOnly": false
+    "noEmit": true
   },
   "include": ["src/**/*.ts", "drizzle.config.ts"]
 }

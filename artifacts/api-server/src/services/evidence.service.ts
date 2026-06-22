@@ -10,6 +10,10 @@ import { classifyTipoCompania } from "../utils/tipoCompania.js";
 export const list = (projectId: string, filters: repo.ListFilters = {}) =>
   repo.listByProject(getDb(), projectId, filters);
 
+export const stats = (projectId: string) => repo.stats(getDb(), projectId);
+
+export const options = (projectId: string) => repo.options(getDb(), projectId);
+
 export async function getOne(
   projectId: string,
   id: number,

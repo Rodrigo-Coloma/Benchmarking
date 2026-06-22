@@ -1,9 +1,12 @@
 import type { RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 
-declare module "express-serve-static-core" {
-  interface Request {
-    traceId: string;
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      traceId: string;
+    }
   }
 }
 

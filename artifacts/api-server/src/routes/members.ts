@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { param } from "../utils/reqParams.js";
 import { z } from "zod";
 import { ROLES } from "@workspace/db";
 import { requireAuth } from "../middlewares/requireAuth.js";
@@ -18,7 +19,7 @@ membersRouter.get(
   requireProjectMembership(),
   async (req, res, next) => {
     try {
-      const rows = await svc.list(req.params.projectId);
+      const rows = await svc.list(param(req, "projectId"));
       res.json(rows);
     } catch (err) {
       next(err);
@@ -33,8 +34,8 @@ membersRouter.patch(
     try {
       const body = updateRoleSchema.parse(req.body);
       const row = await svc.updateRole(
-        req.params.projectId,
-        req.params.userId,
+        param(req, "projectId"),
+        param(req, "userId"),
         body.role,
       );
       res.json(row);
@@ -49,7 +50,7 @@ membersRouter.delete(
   requireProjectMembership(["owner"]),
   async (req, res, next) => {
     try {
-      await svc.remove(req.params.projectId, req.params.userId);
+      await svc.remove(param(req, "projectId"), param(req, "userId"));
       res.status(204).end();
     } catch (err) {
       next(err);

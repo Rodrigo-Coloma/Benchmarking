@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { param } from "../utils/reqParams.js";
 import { z } from "zod";
 import { requireAuth } from "../middlewares/requireAuth.js";
 import { requireProjectMembership } from "../middlewares/requireProjectMembership.js";
@@ -42,9 +43,10 @@ evidenciasRouter.get(
         decision_final: req.query.decision_final as string | undefined,
         fuente_tipo: req.query.fuente_tipo as string | undefined,
         comparabilidad: req.query.comparabilidad as string | undefined,
+        tipo_compania: req.query.tipo_compania as string | undefined,
         search: req.query.search as string | undefined,
       };
-      const rows = await svc.list(req.params.projectId, filters);
+      const rows = await svc.list(param(req, "projectId"), filters);
       res.json(rows);
     } catch (err) {
       next(err);
@@ -58,8 +60,33 @@ evidenciasRouter.post(
   async (req, res, next) => {
     try {
       const body = evidenciaBaseSchema.parse(req.body);
-      const row = await svc.create(req.params.projectId, body);
+      const row = await svc.create(param(req, "projectId"), body);
       res.status(201).json(row);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// /stats y /options se registran ANTES de /:evId (Express 5 exige el orden).
+evidenciasRouter.get(
+  "/stats",
+  requireProjectMembership(),
+  async (req, res, next) => {
+    try {
+      res.json(await svc.stats(param(req, "projectId")));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+evidenciasRouter.get(
+  "/options",
+  requireProjectMembership(),
+  async (req, res, next) => {
+    try {
+      res.json(await svc.options(param(req, "projectId")));
     } catch (err) {
       next(err);
     }
@@ -71,8 +98,8 @@ evidenciasRouter.get(
   requireProjectMembership(),
   async (req, res, next) => {
     try {
-      const id = Number(req.params.evId);
-      const row = await svc.getOne(req.params.projectId, id);
+      const id = Number(param(req, "evId"));
+      const row = await svc.getOne(param(req, "projectId"), id);
       res.json(row);
     } catch (err) {
       next(err);
@@ -85,9 +112,9 @@ evidenciasRouter.patch(
   requireProjectMembership(["owner", "editor"]),
   async (req, res, next) => {
     try {
-      const id = Number(req.params.evId);
+      const id = Number(param(req, "evId"));
       const body = updateSchema.parse(req.body);
-      const row = await svc.update(req.params.projectId, id, body);
+      const row = await svc.update(param(req, "projectId"), id, body);
       res.json(row);
     } catch (err) {
       next(err);
@@ -100,8 +127,8 @@ evidenciasRouter.delete(
   requireProjectMembership(["owner", "editor"]),
   async (req, res, next) => {
     try {
-      const id = Number(req.params.evId);
-      await svc.remove(req.params.projectId, id);
+      const id = Number(param(req, "evId"));
+      await svc.remove(param(req, "projectId"), id);
       res.status(204).end();
     } catch (err) {
       next(err);
