@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { param } from "../utils/reqParams.js";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { DIRECTIONS, getDb, projects } from "@workspace/db";
@@ -39,7 +40,7 @@ kpisRouter.get(
     try {
       const db = getDb();
       const project = await db.query.projects.findFirst({
-        where: eq(projects.id, req.params.projectId),
+        where: eq(projects.id, param(req, "projectId")),
       });
       if (!project) {
         throw new NotFoundError(
@@ -73,7 +74,7 @@ kpisRouter.get(
   requireProjectMembership(),
   async (req, res, next) => {
     try {
-      const rows = await svc.list(req.params.projectId);
+      const rows = await svc.list(param(req, "projectId"));
       res.json(rows);
     } catch (err) {
       next(err);
@@ -86,7 +87,7 @@ kpisRouter.get(
   requireProjectMembership(),
   async (req, res, next) => {
     try {
-      const row = await svc.getOne(req.params.projectId, req.params.kpiId);
+      const row = await svc.getOne(param(req, "projectId"), param(req, "kpiId"));
       res.json(row);
     } catch (err) {
       next(err);
@@ -100,7 +101,7 @@ kpisRouter.post(
   async (req, res, next) => {
     try {
       const body = createSchema.parse(req.body);
-      const row = await svc.create(req.params.projectId, body);
+      const row = await svc.create(param(req, "projectId"), body);
       res.status(201).json(row);
     } catch (err) {
       next(err);
@@ -115,8 +116,8 @@ kpisRouter.patch(
     try {
       const body = updateSchema.parse(req.body);
       const row = await svc.update(
-        req.params.projectId,
-        req.params.kpiId,
+        param(req, "projectId"),
+        param(req, "kpiId"),
         body,
       );
       res.json(row);
@@ -131,7 +132,7 @@ kpisRouter.delete(
   requireProjectMembership(["owner", "editor"]),
   async (req, res, next) => {
     try {
-      await svc.archive(req.params.projectId, req.params.kpiId);
+      await svc.archive(param(req, "projectId"), param(req, "kpiId"));
       res.status(204).end();
     } catch (err) {
       next(err);

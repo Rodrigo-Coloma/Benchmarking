@@ -1,11 +1,4 @@
 {
   "files": [],
-  "references": [
-    { "path": "./lib/db" },
-    { "path": "./lib/api-spec" },
-    { "path": "./lib/api-zod" },
-    { "path": "./lib/api-client-react" },
-    { "path": "./artifacts/api-server" },
-    { "path": "./artifacts/web" }
-  ]
+  "comment": "Cada paquete se typechequea de forma independiente con `tsc --noEmit` (ver scripts `typecheck`). Los tipos cross-package resuelven vía los `exports`/`types` de cada paquete (que apuntan a `src`), por lo que no se usan project references ni `composite`."
 }

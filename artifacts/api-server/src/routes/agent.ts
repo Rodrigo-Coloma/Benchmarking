@@ -1,4 +1,5 @@
 import { Router, type Router as ExpressRouter } from "express";
+import { param } from "../utils/reqParams.js";
 import { z } from "zod";
 import { requireAuth } from "../middlewares/requireAuth.js";
 import { requireProjectMembership } from "../middlewares/requireProjectMembership.js";
@@ -21,7 +22,7 @@ agentRouter.post(
     try {
       const body = gatherSchema.parse(req.body);
       const jobId = await agent.enqueueGather({
-        projectId: req.params.projectId,
+        projectId: param(req, "projectId"),
         kpiId: body.kpi_id,
         extraInstructions: body.extra_instructions,
       });
@@ -44,7 +45,7 @@ agentRouter.post(
     try {
       const body = validateSchema.parse(req.body);
       const jobId = await agent.enqueueValidate({
-        projectId: req.params.projectId,
+        projectId: param(req, "projectId"),
         evidenciaId: body.id,
       });
       res.status(202).json({ jobId, queue: agent.VALIDATE_QUEUE });

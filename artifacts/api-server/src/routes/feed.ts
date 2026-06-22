@@ -1,4 +1,5 @@
 import { Router, type Router as ExpressRouter } from "express";
+import { param } from "../utils/reqParams.js";
 import { asc } from "drizzle-orm";
 import { eq } from "drizzle-orm";
 import { getDb, evidencias } from "@workspace/db";
@@ -20,7 +21,7 @@ feedRouter.get(
       const rows = await getDb()
         .select()
         .from(evidencias)
-        .where(eq(evidencias.project_id, req.params.projectId))
+        .where(eq(evidencias.project_id, param(req, "projectId")))
         .orderBy(asc(evidencias.id));
       res.json(rows);
     } catch (err) {

@@ -41,7 +41,7 @@ export class ApiError extends Error {
 }
 
 export class ResponseParseError extends Error {
-  constructor(message: string, public readonly cause?: unknown) {
+  constructor(message: string, public override readonly cause?: unknown) {
     super(message);
     this.name = "ResponseParseError";
   }

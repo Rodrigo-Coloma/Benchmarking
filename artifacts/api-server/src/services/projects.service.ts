@@ -86,7 +86,12 @@ export async function updateProject(
   patch: Partial<CreateProjectInput>,
 ): Promise<Project> {
   const db = getDb();
-  return projectsRepo.update(db, projectId, patch);
+  // `slug` es NOT NULL en el schema; sólo lo incluimos si viene como string.
+  const { slug, ...rest } = patch;
+  return projectsRepo.update(db, projectId, {
+    ...rest,
+    ...(typeof slug === "string" ? { slug } : {}),
+  });
 }
 
 export async function archiveProject(projectId: string): Promise<Project> {

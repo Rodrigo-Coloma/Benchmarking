@@ -1,12 +1,16 @@
 import type { RequestHandler } from "express";
+import { param } from "../utils/reqParams.js";
 import { getDb } from "@workspace/db";
 import * as apiKeysRepo from "../repositories/apiKeys.repo.js";
 import { sha256 } from "../lib/hashing.js";
 
-declare module "express-serve-static-core" {
-  interface Request {
-    apiKeyProjectId?: string;
-    apiKeyScopes?: string[];
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      apiKeyProjectId?: string;
+      apiKeyScopes?: string[];
+    }
   }
 }
 
@@ -35,7 +39,7 @@ export function requireApiKey(requiredScopes: string[] = []): RequestHandler {
 
       const db = getDb();
       const key = await apiKeysRepo.findByHash(db, sha256(token));
-      if (!key || key.project_id !== req.params.projectId) {
+      if (!key || key.project_id !== param(req, "projectId")) {
         return res
           .status(401)
           .json({ error: "API key inválida o ausente", code: "API_KEY_INVALID" });

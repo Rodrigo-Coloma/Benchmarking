@@ -1,6 +1,8 @@
 import { Router } from "express";
+import { param } from "../utils/reqParams.js";
 import { requireAuth } from "../middlewares/requireAuth.js";
 import { getJobs } from "../jobs/index.js";
+import { GATHER_QUEUE, VALIDATE_QUEUE } from "../services/agent.service.js";
 
 export const jobsRouter = Router();
 
@@ -8,19 +10,26 @@ jobsRouter.use(requireAuth);
 
 /**
  * Devuelve el estado y, si está completo, el resultado de un job de pg-boss.
- * En PR1 esto es scaffolding: aún no encolamos ningún job real.
+ * pg-boss v10 exige el nombre de la cola en `getJobById`; como la ruta es
+ * genérica, probamos las colas conocidas (o la pasada en `?queue=`).
  */
 jobsRouter.get("/:jobId", async (req, res, next) => {
   try {
     const jobs = getJobs();
+    const jobId = param(req, "jobId");
     if (!jobs) {
-      return res.json({
-        id: req.params.jobId,
-        name: "unknown",
-        state: "created",
-      });
+      return res.json({ id: jobId, name: "unknown", state: "created" });
     }
-    const job = await jobs.getJobById(req.params.jobId);
+    const queueHint =
+      typeof req.query.queue === "string" ? req.query.queue : undefined;
+    const queues = queueHint
+      ? [queueHint]
+      : [GATHER_QUEUE, VALIDATE_QUEUE];
+    let job = null;
+    for (const q of queues) {
+      job = await jobs.getJobById(q, jobId);
+      if (job) break;
+    }
     if (!job) {
       return res.status(404).json({
         error: "Job no encontrado",

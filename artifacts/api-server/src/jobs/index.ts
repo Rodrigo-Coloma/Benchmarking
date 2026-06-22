@@ -36,7 +36,7 @@ export async function startJobs(opts: {
 
     await boss.work(
       agent.GATHER_QUEUE,
-      { batchSize: 1, teamSize: env.JOB_CONCURRENCY_GATHER },
+      { batchSize: 1 },
       async ([job]) => {
         const data = job.data as import("../services/agent.service.js").GatherJobData;
         logger.info({ jobId: job.id, ...data }, "GATHER job iniciado");
@@ -50,7 +50,7 @@ export async function startJobs(opts: {
 
     await boss.work(
       agent.VALIDATE_QUEUE,
-      { batchSize: 1, teamSize: env.JOB_CONCURRENCY_VALIDATE },
+      { batchSize: 1 },
       async ([job]) => {
         const data = job.data as import("../services/agent.service.js").ValidateJobData;
         logger.info({ jobId: job.id, ...data }, "VALIDATE job iniciado");

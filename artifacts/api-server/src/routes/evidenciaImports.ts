@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { param } from "../utils/reqParams.js";
 import multer from "multer";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
@@ -47,7 +48,7 @@ evidenciaImportsRouter.post(
         mode: req.body?.mode ?? "upsert",
       });
       const result = await svc.previewIngestion({
-        projectId: req.params.projectId,
+        projectId: param(req, "projectId"),
         userId: req.session.user!.id,
         filename: req.file.originalname,
         fileBuffer: req.file.buffer,
@@ -72,7 +73,7 @@ evidenciaImportsRouter.get(
   requireProjectMembership(),
   async (req, res, next) => {
     try {
-      const runs = await svc.listRuns(req.params.projectId);
+      const runs = await svc.listRuns(param(req, "projectId"));
       res.json(runs);
     } catch (err) {
       next(err);
@@ -91,8 +92,8 @@ evidenciaImportsRouter.get(
   async (req, res, next) => {
     try {
       const run = await svc.getRun(
-        req.params.projectId,
-        req.params.runId,
+        param(req, "projectId"),
+        param(req, "runId"),
       );
       res.json(run);
     } catch (err) {
@@ -113,7 +114,7 @@ evidenciaImportsRouter.post(
       const body = commitBodySchema.parse(req.body ?? {});
       const db = getDb();
       const project = await db.query.projects.findFirst({
-        where: eq(projects.id, req.params.projectId),
+        where: eq(projects.id, param(req, "projectId")),
       });
       if (!project) {
         throw new NotFoundError(
@@ -123,7 +124,7 @@ evidenciaImportsRouter.post(
       }
       // En modo replace exigimos que el confirm coincida con el nombre
       // del proyecto, similar a "Type the repo name to delete" de GitHub.
-      const run = await svc.getRun(req.params.projectId, req.params.runId);
+      const run = await svc.getRun(param(req, "projectId"), param(req, "runId"));
       if (run.mode === "replace") {
         if (
           !body.confirm_project_name ||
@@ -137,8 +138,8 @@ evidenciaImportsRouter.post(
       }
 
       const result = await svc.commit({
-        projectId: req.params.projectId,
-        runId: req.params.runId,
+        projectId: param(req, "projectId"),
+        runId: param(req, "runId"),
         confirmProjectName: body.confirm_project_name,
         dryRun: body.dry_run,
       });
@@ -158,7 +159,7 @@ evidenciaImportsRouter.delete(
   requireProjectMembership(["owner", "editor"]),
   async (req, res, next) => {
     try {
-      await svc.discard(req.params.projectId, req.params.runId);
+      await svc.discard(param(req, "projectId"), param(req, "runId"));
       res.status(204).end();
     } catch (err) {
       next(err);
@@ -177,7 +178,7 @@ evidenciaImportsRouter.get(
     try {
       const db = getDb();
       const project = await db.query.projects.findFirst({
-        where: eq(projects.id, req.params.projectId),
+        where: eq(projects.id, param(req, "projectId")),
       });
       if (!project) {
         throw new NotFoundError(
@@ -218,7 +219,7 @@ evidenciaImportsRouter.get(
     try {
       const db = getDb();
       const project = await db.query.projects.findFirst({
-        where: eq(projects.id, req.params.projectId),
+        where: eq(projects.id, param(req, "projectId")),
       });
       if (!project) {
         throw new NotFoundError(

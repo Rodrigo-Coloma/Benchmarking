@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { param } from "../utils/reqParams.js";
 import { z } from "zod";
 import { requireAuth } from "../middlewares/requireAuth.js";
 import { requireProjectMembership } from "../middlewares/requireProjectMembership.js";
@@ -19,7 +20,7 @@ projectInvitationsRouter.get(
   requireProjectMembership(["owner"]),
   async (req, res, next) => {
     try {
-      const rows = await svc.listPending(req.params.projectId);
+      const rows = await svc.listPending(param(req, "projectId"));
       res.json(rows);
     } catch (err) {
       next(err);
@@ -34,7 +35,7 @@ projectInvitationsRouter.post(
     try {
       const body = createSchema.parse(req.body);
       const userId = req.session.user!.id;
-      const invitation = await svc.create(req.params.projectId, userId, body);
+      const invitation = await svc.create(param(req, "projectId"), userId, body);
       const basePath = req.app.get("basePath") ?? "";
       const inviteLink = `${basePath}/invitations/${invitation.token}`;
       res.status(201).json({ ...invitation, inviteLink });
@@ -49,7 +50,7 @@ projectInvitationsRouter.delete(
   requireProjectMembership(["owner"]),
   async (req, res, next) => {
     try {
-      await svc.revoke(req.params.invitationId);
+      await svc.revoke(param(req, "invitationId"));
       res.status(204).end();
     } catch (err) {
       next(err);
@@ -60,7 +61,7 @@ projectInvitationsRouter.delete(
 // Pública (sin sesión): preview de invitación
 publicInvitationsRouter.get("/:token", async (req, res, next) => {
   try {
-    const preview = await svc.preview(req.params.token);
+    const preview = await svc.preview(param(req, "token"));
     res.json(preview);
   } catch (err) {
     next(err);
@@ -73,7 +74,7 @@ publicInvitationsRouter.post(
   async (req, res, next) => {
     try {
       const userId = req.session.user!.id;
-      const member = await svc.accept(req.params.token, userId);
+      const member = await svc.accept(param(req, "token"), userId);
       res.json(member);
     } catch (err) {
       next(err);

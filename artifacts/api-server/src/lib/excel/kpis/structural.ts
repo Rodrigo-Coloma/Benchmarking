@@ -98,14 +98,24 @@ function computeHeaderSignature(sample: string[][]): {
   signature: string;
   headerRow: number;
 } {
+  const sign = (row: string[]) =>
+    createHash("sha256")
+      .update(row.map((c) => c.toLowerCase()).join("|"))
+      .digest("hex");
+
+  // Preferimos la primera fila con ≥ 3 celdas (cabecera "real" de un catálogo).
   for (let i = 0; i < sample.length; i++) {
     const row = sample[i] ?? [];
-    const filled = row.filter((c) => c !== "").length;
-    if (filled >= 3) {
-      const sig = createHash("sha256")
-        .update(row.map((c) => c.toLowerCase()).join("|"))
-        .digest("hex");
-      return { signature: sig, headerRow: i + 1 };
+    if (row.filter((c) => c !== "").length >= 3) {
+      return { signature: sign(row), headerRow: i + 1 };
+    }
+  }
+  // Fallback: primera fila con al menos una celda — así dos cabeceras
+  // distintas de pocas columnas producen firmas distintas (no colisionan).
+  for (let i = 0; i < sample.length; i++) {
+    const row = sample[i] ?? [];
+    if (row.some((c) => c !== "")) {
+      return { signature: sign(row), headerRow: i + 1 };
     }
   }
   return { signature: emptyHash("empty"), headerRow: 1 };

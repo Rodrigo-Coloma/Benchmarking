@@ -1,9 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "noEmit": true,
-    "rootDir": "."
+    "noEmit": true
   },
   "include": ["orval.config.ts", "scripts/**/*.mjs"]
 }
